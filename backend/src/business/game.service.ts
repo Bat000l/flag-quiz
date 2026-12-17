@@ -5,12 +5,14 @@ import type {
   CreateGameRequest,
   GameId,
   GameSession,
+  GameSummary,
   PublicGame,
   Question,
+  QuestionReview,
 } from "@shared/types.js";
 import type { CountryRepository, GameRepository } from "../data/repository.js";
 import { sample } from "../utils/random.js";
-import { buildQuestion, gradeAnswer, scoreOf, toPublicGame } from "./domain/game.js";
+import { buildQuestion, gradeAnswer, scoreOf, toGameSummary, toPublicGame, toReviews } from "./domain/game.js";
 import { GAME_RULES } from "./domain/rules.js";
 import { ConflictError, InvalidInputError, NotFoundError } from "./errors.js";
 
@@ -43,12 +45,15 @@ export class GameService {
 
     const count = mode === "drag" ? pool.length : (questionCount ?? GAME_RULES.defaultQuestionCount);
     const targets = sample(pool, count);
+    const now = new Date().toISOString();
     const game: GameSession = {
       id: randomUUID(),
       mode,
       continent: continent ?? null,
       questions: targets.map((country) => buildQuestion(mode, country, pool)),
       results: [],
+      createdAt: now,
+      updatedAt: now,
     };
     return toPublicGame(await this.games.save(game));
   }
@@ -63,6 +68,29 @@ export class GameService {
    */
   async getGame(id: GameId): Promise<PublicGame> {
     return toPublicGame(await this.requireGame(id));
+  }
+
+  /**
+   * Liste les parties jouées, de la plus récente à la plus ancienne.
+   *
+   * @returns Le résumé de chaque partie ayant reçu au moins une réponse, terminée ou non.
+   * @remarks Ne modifie aucune donnée. L'ordre suit la date de la dernière réponse.
+   */
+  async listGames(): Promise<GameSummary[]> {
+    const games = await this.games.findMany((game) => game.results.length > 0);
+    return games.map(toGameSummary).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  /**
+   * Récupère le détail des réponses d'une partie.
+   *
+   * @param id - Identifiant de la partie.
+   * @returns Les questions jouées, dans l'ordre des réponses.
+   * @throws {@link NotFoundError} si aucune partie ne porte cet identifiant.
+   * @remarks Ne modifie aucune donnée.
+   */
+  async getReviews(id: GameId): Promise<QuestionReview[]> {
+    return toReviews(await this.requireGame(id));
   }
 
   /**
@@ -92,7 +120,11 @@ export class GameService {
       score: scoreOf(game) + (correction.isCorrect ? 1 : 0),
       status: game.results.length + 1 === game.questions.length ? "finished" : "in-progress",
     };
-    await this.games.save({ ...game, results: [...game.results, { question, answer, result }] });
+    await this.games.save({
+      ...game,
+      results: [...game.results, { question, answer, result }],
+      updatedAt: new Date().toISOString(),
+    });
     return result;
   }
 

@@ -137,13 +137,15 @@ export interface QuestionResult {
   result: AnswerResult;
 }
 
-/** Partie complète conservée côté serveur. */
+/** Partie complète conservée côté serveur. Les dates sont au format ISO 8601. */
 export interface GameSession {
   id: GameId;
   mode: GameMode;
   continent: Continent | null;
   questions: Question[];
   results: QuestionResult[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** Partie telle que le client la reçoit. */
@@ -153,6 +155,22 @@ export type PublicGame = Pick<GameSession, "id" | "mode" | "continent"> & {
   score: number;
   status: GameStatus;
 };
+
+/** Résumé d'une partie dans l'historique. `updatedAt` est la date de la dernière réponse. */
+export type GameSummary = Pick<GameSession, "id" | "mode" | "continent" | "createdAt" | "updatedAt"> & {
+  total: number;
+  answered: number;
+  score: number;
+  status: GameStatus;
+};
+
+/** Question jouée, telle que l'historique la montre : le drapeau, la bonne réponse et celle du joueur. */
+export interface QuestionReview {
+  flagUrl: string;
+  correct: CountrySummary;
+  selected: CountrySummary | null;
+  isCorrect: boolean;
+}
 
 /** Corps de la requête de création d'une partie. */
 export interface CreateGameRequest {

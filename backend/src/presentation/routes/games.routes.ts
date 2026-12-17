@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { AnswerResult, PublicGame } from "@shared/types.js";
+import type { AnswerResult, GameSummary, PublicGame, QuestionReview } from "@shared/types.js";
 import type { GameService } from "../../business/game.service.js";
 import { CreateGameInput, GameParamsInput, parseAnswer } from "../validation/inputs.js";
 import { parseInput } from "../validation/validate.js";
@@ -10,6 +10,13 @@ export const gameRoutes: FastifyPluginAsync<{ games: GameService }> = async (app
     const input = await parseInput(CreateGameInput, request.body ?? {});
     reply.code(201);
     return games.createGame(input);
+  });
+
+  app.get("/games", async (): Promise<GameSummary[]> => games.listGames());
+
+  app.get("/games/:id/results", async (request): Promise<QuestionReview[]> => {
+    const { id } = await parseInput(GameParamsInput, request.params);
+    return games.getReviews(id);
   });
 
   app.get("/games/:id", async (request): Promise<PublicGame> => {

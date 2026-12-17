@@ -239,14 +239,20 @@
   transition: transform 0.1s;
 }
 
+.next-flag {
+  cursor: grab;
+}
+
 .tray-flag:hover {
   transform: scale(1.08);
 }
 
+.next-flag:active,
 .tray-flag:active {
   cursor: grabbing;
 }
 
+.next-flag[draggable="false"],
 .tray-flag[draggable="false"] {
   cursor: progress;
   opacity: 0.6;
@@ -478,6 +484,128 @@
   border: 1.5px solid var(--line);
   border-radius: 10px;
   background: #fff;
+}
+
+.history-card {
+  width: min(100%, 720px);
+  max-height: calc(100dvh - 32px);
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-note {
+  color: var(--muted);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.history-item {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.history-row:hover,
+.history-row[aria-expanded="true"] {
+  background: #eff6ff;
+}
+
+.history-main,
+.history-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-main span,
+.history-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.history-meta {
+  text-align: right;
+}
+
+.history-score {
+  min-width: 64px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--blue);
+}
+
+.review-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px 14px;
+  list-style: none;
+}
+
+.review {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  border-radius: 8px;
+}
+
+.review img {
+  grid-row: span 2;
+  width: 30px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.review-name {
+  font-weight: 600;
+}
+
+.review-ok {
+  background: var(--ok-bg);
+}
+
+.review-ko {
+  background: var(--ko-bg);
+}
+
+.review-ok .review-answer {
+  color: var(--ok);
+}
+
+.review-ko .review-answer {
+  color: var(--ko);
 }
 
 @media (max-width: 700px) {

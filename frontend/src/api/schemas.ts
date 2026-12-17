@@ -4,12 +4,14 @@ import type {
   Coordinates,
   CountrySummary,
   DragAnswerResult,
+  GameSummary,
   MapAnswerResult,
   PublicDragQuestion,
   PublicGame,
   PublicMapQuestion,
   PublicQuestion,
   PublicQuizQuestion,
+  QuestionReview,
   QuizAnswerResult,
   ValidationIssue,
 } from "@shared/types";
@@ -100,6 +102,27 @@ export const isAnswerResult: Guard<AnswerResult> = isUnionOf(
   isQuizAnswerResult,
   isDragAnswerResult,
 );
+
+/** Garde pour une partie de l'historique reçue de `GET /api/games`. */
+export const isGameSummary = hasShape<GameSummary>({
+  id: isString,
+  mode: isGameMode,
+  continent: isNullable(isContinent),
+  createdAt: isString,
+  updatedAt: isString,
+  total: isNumber,
+  answered: isNumber,
+  score: isNumber,
+  status: isStatus,
+});
+
+/** Garde pour une question jouée reçue de `GET /api/games/:id/results`. */
+export const isQuestionReview = hasShape<QuestionReview>({
+  flagUrl: isString,
+  correct: isCountrySummary,
+  selected: isNullable(isCountrySummary),
+  isCorrect: isBoolean,
+});
 
 const isValidationIssue = hasShape<ValidationIssue>({ field: isString, messages: isArrayOf(isString) });
 

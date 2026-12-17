@@ -35,12 +35,38 @@ function highlightsFor(placements: DragAnswerResult[]): Highlights {
   return highlights;
 }
 
-/** Écran du mode glisser-déposer : tous les drapeaux dans le panneau, à faire glisser sur la carte. */
+interface DraggableFlagProps {
+  className: string;
+  index: number;
+  flagUrl: string;
+  disabled: boolean;
+}
+
+function DraggableFlag({ className, index, flagUrl, disabled }: DraggableFlagProps) {
+  return (
+    <img
+      className={className}
+      src={flagUrl}
+      alt={`Drapeau n°${index + 1}`}
+      draggable={!disabled}
+      onDragStart={(event) => {
+        event.dataTransfer.setData(FLAG_DRAG_TYPE, String(index));
+        event.dataTransfer.effectAllowed = "move";
+      }}
+    />
+  );
+}
+
+/**
+ * Écran du mode glisser-déposer : le prochain drapeau en grand dans le panneau, les autres en dessous,
+ * tous à faire glisser sur la carte dans l'ordre voulu.
+ */
 export default function DragGameScreen({ state, onAnswer, onNext, onQuit }: DragGameScreenProps) {
   const { game, result, placements, pending, error } = state;
   const total = game.questions.length;
   const placed = new Set(placements.map((placement) => placement.questionIndex));
   const remaining = game.questions.flatMap((question, index) => (placed.has(index) ? [] : [{ question, index }]));
+  const [next, ...others] = remaining;
   const finished = result?.status === "finished";
 
   return (
@@ -62,20 +88,22 @@ export default function DragGameScreen({ state, onAnswer, onNext, onQuit }: Drag
 
         <p className="question">{MODE_LABELS.drag.prompt}</p>
 
-        {remaining.length > 0 && (
+        {next && (
+          <div className="flag-card">
+            <DraggableFlag
+              className="flag next-flag"
+              index={next.index}
+              flagUrl={next.question.flagUrl}
+              disabled={pending}
+            />
+          </div>
+        )}
+
+        {others.length > 0 && (
           <ul className="flag-tray">
-            {remaining.map(({ question, index }) => (
+            {others.map(({ question, index }) => (
               <li key={index}>
-                <img
-                  className="tray-flag"
-                  src={question.flagUrl}
-                  alt={`Drapeau n°${index + 1}`}
-                  draggable={!pending}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData(FLAG_DRAG_TYPE, String(index));
-                    event.dataTransfer.effectAllowed = "move";
-                  }}
-                />
+                <DraggableFlag className="tray-flag" index={index} flagUrl={question.flagUrl} disabled={pending} />
               </li>
             ))}
           </ul>

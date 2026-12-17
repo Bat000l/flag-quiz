@@ -6,9 +6,12 @@ import type {
   DistributiveOmit,
   GameMode,
   GameSession,
+  GameStatus,
+  GameSummary,
   PublicGame,
   PublicQuestion,
   Question,
+  QuestionReview,
 } from "@shared/types.js";
 import { distanceKm } from "../../utils/geo.js";
 import { sample, shuffle } from "../../utils/random.js";
@@ -23,6 +26,9 @@ export const toSummary = ({ code, name }: Country): CountrySummary => ({ code, n
 
 /** Compte les bonnes réponses d'une partie. */
 export const scoreOf = (game: GameSession): number => game.results.filter(({ result }) => result.isCorrect).length;
+
+const statusOf = (game: GameSession): GameStatus =>
+  game.results.length === game.questions.length ? "finished" : "in-progress";
 
 function toPublicQuestion(question: Question): PublicQuestion {
   const { flagUrl, name } = question.country;
@@ -52,8 +58,45 @@ export function toPublicGame(game: GameSession): PublicGame {
     questions: game.questions.map(toPublicQuestion),
     answered: game.results.length,
     score: scoreOf(game),
-    status: game.results.length === game.questions.length ? "finished" : "in-progress",
+    status: statusOf(game),
   };
+}
+
+/**
+ * Résume une partie pour l'historique.
+ *
+ * @param game - Partie complète, telle qu'enregistrée.
+ * @returns Mode, continent, dates, avancement et score, sans les questions.
+ * @remarks Fonction pure.
+ */
+export function toGameSummary(game: GameSession): GameSummary {
+  return {
+    id: game.id,
+    mode: game.mode,
+    continent: game.continent,
+    createdAt: game.createdAt,
+    updatedAt: game.updatedAt,
+    total: game.questions.length,
+    answered: game.results.length,
+    score: scoreOf(game),
+    status: statusOf(game),
+  };
+}
+
+/**
+ * Liste les questions auxquelles le joueur a répondu, dans l'ordre des réponses.
+ *
+ * @param game - Partie complète, telle qu'enregistrée.
+ * @returns Pour chaque réponse : le drapeau, le pays attendu, le pays choisi et la correction.
+ * @remarks Fonction pure. Les questions sans réponse n'y figurent pas.
+ */
+export function toReviews(game: GameSession): QuestionReview[] {
+  return game.results.map(({ question, result }) => ({
+    flagUrl: question.country.flagUrl,
+    correct: result.correct,
+    selected: result.selected,
+    isCorrect: result.isCorrect,
+  }));
 }
 
 /**

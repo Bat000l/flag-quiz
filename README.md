@@ -8,7 +8,7 @@ Prérequis : Node.js 22+.
 
 ```bash
 cd backend && npm install && npm run dev
-cd frontend/vite-project && npm install && npm run dev
+cd frontend && npm install && npm run dev
 ```
 
 Puis ouvrir http://localhost:5173.
@@ -32,6 +32,8 @@ Préfixe `/api`.
 | Route | Rôle |
 | --- | --- |
 | `GET /countries?continent=` | Liste des pays |
+| `GET /games` | Historique : parties ayant au moins une réponse, de la plus récente à la plus ancienne |
 | `POST /games` | Crée une partie (`mode`, `questionCount?`, `continent?`) |
 | `GET /games/:id` | État d'une partie |
+| `GET /games/:id/results` | Réponses données dans une partie, pour l'historique |
 | `POST /games/:id/answers` | Envoie une réponse |

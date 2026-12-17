@@ -6,13 +6,14 @@ export interface SetupScreenProps {
   state: SetupState;
   onChange: (patch: Partial<GameSettings>) => void;
   onStart: () => void;
+  onShowHistory: () => void;
 }
 
 const MODES = Object.keys(MODE_LABELS).filter(isGameMode);
 const CONTINENTS = Object.keys(CONTINENT_LABELS).filter(isContinent);
 
-/** Écran d'accueil : choix du mode, du continent et du nombre de questions. */
-export default function SetupScreen({ state, onChange, onStart }: SetupScreenProps) {
+/** Écran d'accueil : choix du mode, du continent et du nombre de questions, accès à l'historique. */
+export default function SetupScreen({ state, onChange, onStart, onShowHistory }: SetupScreenProps) {
   const { settings, pending, error } = state;
 
   return (
@@ -87,6 +88,9 @@ export default function SetupScreen({ state, onChange, onStart }: SetupScreenPro
 
         <button type="submit" className="next" disabled={pending}>
           {pending ? "Création de la partie…" : "Jouer"}
+        </button>
+        <button type="button" className="quit" onClick={onShowHistory}>
+          Historique des parties
         </button>
       </form>
     </div>
