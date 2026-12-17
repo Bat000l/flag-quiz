@@ -23,6 +23,11 @@ export const MODE_LABELS: Record<GameMode, { title: string; description: string;
     description: "Choisis le bon nom parmi quatre propositions.",
     prompt: "À quel pays appartient ce drapeau ?",
   },
+  drag: {
+    title: "Glisser-déposer",
+    description: "Fais glisser chaque drapeau sur son pays, dans l'ordre que tu veux.",
+    prompt: "Fais glisser chaque drapeau sur son pays.",
+  },
 };
 
 /** Garde pour les continents, tirée des clés de {@link CONTINENT_LABELS}. */

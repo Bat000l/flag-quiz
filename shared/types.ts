@@ -35,7 +35,7 @@ export interface Country {
 export type CountrySummary = Pick<Country, "code" | "name">;
 
 /** Façon de répondre à une question. */
-export type GameMode = "map" | "quiz";
+export type GameMode = "map" | "quiz" | "drag";
 
 /** État d'une partie. */
 export type GameStatus = "in-progress" | "finished";
@@ -53,8 +53,14 @@ export interface QuizQuestion {
   choices: CountrySummary[];
 }
 
+/** Question du mode glisser-déposer, conservée côté serveur avec la bonne réponse. */
+export interface DragQuestion {
+  mode: "drag";
+  country: Country;
+}
+
 /** Union discriminée par `mode` de toutes les questions possibles. */
-export type Question = MapQuestion | QuizQuestion;
+export type Question = MapQuestion | QuizQuestion | DragQuestion;
 
 /** Question du mode carte envoyée au client : le drapeau et le nom, révélable à la demande. */
 export interface PublicMapQuestion {
@@ -70,8 +76,14 @@ export interface PublicQuizQuestion {
   choices: CountrySummary[];
 }
 
+/** Question du mode glisser-déposer envoyée au client : seulement le drapeau. */
+export interface PublicDragQuestion {
+  mode: "drag";
+  flagUrl: string;
+}
+
 /** Question telle que le client la reçoit, sans jamais contenir la bonne réponse du quiz. */
-export type PublicQuestion = PublicMapQuestion | PublicQuizQuestion;
+export type PublicQuestion = PublicMapQuestion | PublicQuizQuestion | PublicDragQuestion;
 
 /** Réponse du mode carte : le pays cliqué et l'endroit exact du clic. */
 export interface MapAnswer {
@@ -88,8 +100,15 @@ export interface QuizAnswer {
   selected: CountryCode;
 }
 
+/** Réponse du mode glisser-déposer : le drapeau déplacé et le pays sur lequel il a été lâché. */
+export interface DragAnswer {
+  mode: "drag";
+  questionIndex: number;
+  droppedCode: CountryCode;
+}
+
 /** Union discriminée par `mode` des réponses qu'un joueur peut envoyer. */
-export type Answer = MapAnswer | QuizAnswer;
+export type Answer = MapAnswer | QuizAnswer | DragAnswer;
 
 interface AnswerResultBase {
   isCorrect: boolean;
@@ -105,8 +124,11 @@ export type MapAnswerResult = AnswerResultBase & { mode: "map"; distanceKm: numb
 /** Correction d'une réponse du mode quiz. */
 export type QuizAnswerResult = AnswerResultBase & { mode: "quiz" };
 
+/** Correction d'une réponse du mode glisser-déposer, avec le centre du bon pays pour y poser le drapeau. */
+export type DragAnswerResult = AnswerResultBase & { mode: "drag"; questionIndex: number; center: Coordinates };
+
 /** Correction renvoyée par le serveur après chaque réponse. */
-export type AnswerResult = MapAnswerResult | QuizAnswerResult;
+export type AnswerResult = MapAnswerResult | QuizAnswerResult | DragAnswerResult;
 
 /** Historique d'une question : ce qui a été demandé, répondu et corrigé. */
 export interface QuestionResult {

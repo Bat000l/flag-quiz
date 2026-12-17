@@ -1,8 +1,11 @@
 import type {
   AnswerResult,
   ApiError,
+  Coordinates,
   CountrySummary,
+  DragAnswerResult,
   MapAnswerResult,
+  PublicDragQuestion,
   PublicGame,
   PublicMapQuestion,
   PublicQuestion,
@@ -40,7 +43,13 @@ const isPublicQuizQuestion = hasShape<PublicQuizQuestion>({
   choices: isArrayOf(isCountrySummary),
 });
 
-const isPublicQuestion: Guard<PublicQuestion> = isUnionOf(isPublicMapQuestion, isPublicQuizQuestion);
+const isPublicDragQuestion = hasShape<PublicDragQuestion>({ mode: isLiteral("drag"), flagUrl: isString });
+
+const isPublicQuestion: Guard<PublicQuestion> = isUnionOf(
+  isPublicMapQuestion,
+  isPublicQuizQuestion,
+  isPublicDragQuestion,
+);
 
 /** Garde pour une partie reçue de `POST /api/games` ou `GET /api/games/:id`. */
 export const isPublicGame = hasShape<PublicGame>({
@@ -72,8 +81,25 @@ const isQuizAnswerResult = hasShape<QuizAnswerResult>({
   status: isStatus,
 });
 
+const isCoordinates = hasShape<Coordinates>({ lat: isNumber, lng: isNumber });
+
+const isDragAnswerResult = hasShape<DragAnswerResult>({
+  mode: isLiteral("drag"),
+  isCorrect: isBoolean,
+  correct: isCountrySummary,
+  selected: isNullable(isCountrySummary),
+  questionIndex: isNumber,
+  center: isCoordinates,
+  score: isNumber,
+  status: isStatus,
+});
+
 /** Garde pour une correction reçue de `POST /api/games/:id/answers`. */
-export const isAnswerResult: Guard<AnswerResult> = isUnionOf(isMapAnswerResult, isQuizAnswerResult);
+export const isAnswerResult: Guard<AnswerResult> = isUnionOf(
+  isMapAnswerResult,
+  isQuizAnswerResult,
+  isDragAnswerResult,
+);
 
 const isValidationIssue = hasShape<ValidationIssue>({ field: isString, messages: isArrayOf(isString) });
 

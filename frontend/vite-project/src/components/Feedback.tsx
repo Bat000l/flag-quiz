@@ -16,6 +16,10 @@ function describeMiss(result: AnswerResult): string {
     }
     case "quiz":
       return `Raté, ce n'est pas ${result.selected?.name ?? "ce pays"}.`;
+    case "drag": {
+      const dropped = result.selected ? ` et non de : ${result.selected.name}` : "";
+      return `Raté, c'était le drapeau de : ${result.correct.name}${dropped}.`;
+    }
     default:
       return assertNever(result);
   }

@@ -3,6 +3,7 @@ import type { AnswerResult, PublicQuestion } from "@shared/types";
 import type { PlayingState } from "../game/gameState";
 import type { AnswerDraft } from "../game/useGame";
 import { MODE_LABELS } from "../labels";
+import DragGameScreen from "./DragGameScreen";
 import Feedback from "./Feedback";
 import QuizChoices from "./QuizChoices";
 import WorldMap, { type Highlights } from "./WorldMap";
@@ -10,7 +11,7 @@ import WorldMap, { type Highlights } from "./WorldMap";
 /** Propriétés de {@link GameScreen}. */
 export interface GameScreenProps {
   state: PlayingState;
-  onAnswer: (draft: AnswerDraft) => void;
+  onAnswer: (draft: AnswerDraft, questionIndex?: number) => void;
   onNext: () => void;
   onQuit: () => void;
 }
@@ -31,6 +32,8 @@ interface QuestionBodyProps {
 
 function QuestionBody({ question, result, pending, onAnswer }: QuestionBodyProps) {
   const [nameRevealed, setNameRevealed] = useState(false);
+
+  if (question.mode === "drag") return null;
 
   if (question.mode === "quiz") {
     return (
@@ -56,8 +59,12 @@ function QuestionBody({ question, result, pending, onAnswer }: QuestionBodyProps
   );
 }
 
-/** Écran de jeu : panneau de question à gauche, carte du monde à droite. */
+/** Écran de jeu : carte du monde à gauche, panneau de question à droite. */
 export default function GameScreen({ state, onAnswer, onNext, onQuit }: GameScreenProps) {
+  if (state.game.mode === "drag") {
+    return <DragGameScreen state={state} onAnswer={onAnswer} onNext={onNext} onQuit={onQuit} />;
+  }
+
   const { game, index, result, pending, error } = state;
   const question = game.questions[index];
   if (!question) return null;

@@ -11,7 +11,8 @@ export type AnswerDraft = DistributiveOmit<Answer, "questionIndex">;
  *
  * @returns L'état courant et les actions `updateSettings`, `start`, `answer`, `next` et `backToSetup`.
  * @remarks Une seule requête à la fois : `start` et `answer` sont ignorés tant qu'une requête est en cours,
- * et `answer` l'est aussi une fois la question corrigée. Les erreurs réseau ne sont pas levées :
+ * et `answer` l'est aussi une fois la question corrigée, sauf en mode glisser-déposer où chaque drapeau
+ * est une question à part, désignée par le second argument de `answer`. Les erreurs réseau ne sont pas levées :
  * elles sont placées dans `state.error`.
  * @example
  * ```tsx
@@ -39,11 +40,12 @@ export function useGame() {
     });
   };
 
-  const answer = (draft: AnswerDraft) => {
-    if (state.phase !== "playing" || state.result !== null) return;
+  const answer = (draft: AnswerDraft, questionIndex?: number) => {
+    if (state.phase !== "playing") return;
+    if (draft.mode !== "drag" && state.result !== null) return;
     const { game, index } = state;
     void run(async () => {
-      const result = await submitAnswer(game.id, { ...draft, questionIndex: index });
+      const result = await submitAnswer(game.id, { ...draft, questionIndex: questionIndex ?? index });
       dispatch({ type: "answer-graded", result });
     });
   };

@@ -20,7 +20,7 @@ export const CONTINENTS = listAll<Continent>()([
 ]);
 
 /** Tous les modes de jeu, utilisables à l'exécution pour la validation. */
-export const GAME_MODES = listAll<GameMode>()(["map", "quiz"]);
+export const GAME_MODES = listAll<GameMode>()(["map", "quiz", "drag"]);
 
 /** Règles chiffrées d'une partie. */
 export const GAME_RULES = {

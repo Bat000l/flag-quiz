@@ -62,19 +62,21 @@ export default function SetupScreen({ state, onChange, onStart }: SetupScreenPro
             </select>
           </label>
 
-          <label className="field">
-            <span>Questions</span>
-            <select
-              value={settings.questionCount}
-              onChange={(event) => onChange({ questionCount: Number(event.target.value) })}
-            >
-              {QUESTION_COUNTS.map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
-          </label>
+          {settings.mode !== "drag" && (
+            <label className="field">
+              <span>Questions</span>
+              <select
+                value={settings.questionCount}
+                onChange={(event) => onChange({ questionCount: Number(event.target.value) })}
+              >
+                {QUESTION_COUNTS.map((count) => (
+                  <option key={count} value={count}>
+                    {count}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
 
         {error && (

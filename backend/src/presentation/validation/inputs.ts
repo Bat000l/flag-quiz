@@ -18,6 +18,7 @@ import type {
   Coordinates,
   CountryCode,
   CreateGameRequest,
+  DragAnswer,
   GameId,
   GameMode,
   MapAnswer,
@@ -118,16 +119,38 @@ export class QuizAnswerInput implements QuizAnswer {
   selected!: CountryCode;
 }
 
+/** Corps de `POST /api/games/:id/answers` en mode glisser-déposer. */
+export class DragAnswerInput implements DragAnswer {
+  @Equals("drag")
+  mode!: "drag";
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  questionIndex!: number;
+
+  @NormalizeCountryCode()
+  @Matches(COUNTRY_CODE_PATTERN, { message: "droppedCode doit être un code pays à deux lettres" })
+  droppedCode!: CountryCode;
+}
+
 /**
  * Valide une réponse avec la classe Input qui correspond à son mode.
  *
  * @param payload - Corps brut de `POST /api/games/:id/answers`.
- * @returns Une réponse carte ou quiz validée.
+ * @returns Une réponse carte, quiz ou glisser-déposer validée.
  * @throws {@link InvalidInputError} si `mode` est absent ou inconnu, ou si la réponse est invalide pour ce mode.
  */
 export async function parseAnswer(payload: unknown): Promise<Answer> {
   if (!isRecord(payload) || !isOneOf(GAME_MODES, payload.mode)) {
     throw new InvalidInputError("Les données envoyées sont invalides.", [{ field: "mode", messages: [MODE_MESSAGE] }]);
   }
-  return payload.mode === "map" ? parseInput(MapAnswerInput, payload) : parseInput(QuizAnswerInput, payload);
+  switch (payload.mode) {
+    case "map":
+      return parseInput(MapAnswerInput, payload);
+    case "quiz":
+      return parseInput(QuizAnswerInput, payload);
+    case "drag":
+      return parseInput(DragAnswerInput, payload);
+  }
 }

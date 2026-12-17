@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import type { Answer, AnswerResult, CreateGameRequest, GameId, GameSession, PublicGame } from "@shared/types.js";
+import type {
+  Answer,
+  AnswerResult,
+  CreateGameRequest,
+  GameId,
+  GameSession,
+  PublicGame,
+  Question,
+} from "@shared/types.js";
 import type { CountryRepository, GameRepository } from "../data/repository.js";
 import { sample } from "../utils/random.js";
 import { buildQuestion, gradeAnswer, scoreOf, toPublicGame } from "./domain/game.js";
@@ -19,8 +27,9 @@ export class GameService {
    * @param request - Mode de jeu, nombre de questions et continent facultatifs.
    * @returns La partie vue par le client, sans les réponses attendues.
    * @throws {@link InvalidInputError} si aucun pays ne correspond au continent demandé.
-   * @remarks Enregistre la partie. Sans `questionCount`, utilise `GAME_RULES.defaultQuestionCount` ;
-   * s'il y a moins de pays que de questions demandées, la partie est plus courte.
+   * @remarks Enregistre la partie. En mode glisser-déposer, `questionCount` est ignoré : la partie porte sur
+   * tous les pays du continent, ou du monde. Sinon, sans `questionCount`, utilise
+   * `GAME_RULES.defaultQuestionCount` ; s'il y a moins de pays que de questions demandées, la partie est plus courte.
    * @example
    * ```ts
    * const game = await games.createGame({ mode: "quiz", questionCount: 5, continent: "europe" });
@@ -32,7 +41,8 @@ export class GameService {
       : await this.countries.findAll();
     if (pool.length === 0) throw new InvalidInputError("Aucun pays disponible pour ce continent.");
 
-    const targets = sample(pool, questionCount ?? GAME_RULES.defaultQuestionCount);
+    const count = mode === "drag" ? pool.length : (questionCount ?? GAME_RULES.defaultQuestionCount);
+    const targets = sample(pool, count);
     const game: GameSession = {
       id: randomUUID(),
       mode,
@@ -56,34 +66,46 @@ export class GameService {
   }
 
   /**
-   * Corrige la réponse à la question en cours et l'enregistre.
+   * Corrige la réponse à une question et l'enregistre.
    *
    * @param id - Identifiant de la partie.
    * @param answer - Réponse du joueur ; son `mode` doit être celui de la partie.
    * @returns La correction, le nouveau score et le statut de la partie.
    * @throws {@link NotFoundError} si la partie n'existe pas.
-   * @throws {@link ConflictError} si la partie est terminée ou si `answer.questionIndex` n'est pas la question en cours.
-   * @throws {@link InvalidInputError} si le mode ne correspond pas, ou si le pays choisi au quiz n'est pas proposé.
-   * @remarks Les questions se jouent dans l'ordre : une question déjà corrigée ne peut pas être rejouée.
+   * @throws {@link ConflictError} si la partie est terminée, si `answer.questionIndex` n'est pas la question
+   * en cours (modes carte et quiz) ou si ce drapeau a déjà été placé (mode glisser-déposer).
+   * @throws {@link InvalidInputError} si le mode ne correspond pas, si la question n'existe pas,
+   * ou si le pays choisi au quiz n'est pas proposé.
+   * @remarks En modes carte et quiz, les questions se jouent dans l'ordre ; en mode glisser-déposer,
+   * dans n'importe quel ordre. Dans tous les cas, une question déjà corrigée ne peut pas être rejouée.
    */
   async submitAnswer(id: GameId, answer: Answer): Promise<AnswerResult> {
     const game = await this.requireGame(id);
-    const index = game.results.length;
-    const question = game.questions[index];
-    if (!question) throw new ConflictError("La partie est déjà terminée.");
-    if (answer.questionIndex !== index) {
-      throw new ConflictError(`La question en cours est la n°${index}, pas la n°${answer.questionIndex}.`);
-    }
+    if (game.results.length === game.questions.length) throw new ConflictError("La partie est déjà terminée.");
+    const question = this.questionToAnswer(game, answer.questionIndex);
 
-    const clicked = answer.mode === "map" ? await this.countries.findById(answer.clickedCode) : null;
-    const correction = gradeAnswer(question, answer, clicked);
+    const targetCode = answer.mode === "map" ? answer.clickedCode : answer.mode === "drag" ? answer.droppedCode : null;
+    const target = targetCode === null ? null : await this.countries.findById(targetCode);
+    const correction = gradeAnswer(question, answer, target);
     const result: AnswerResult = {
       ...correction,
       score: scoreOf(game) + (correction.isCorrect ? 1 : 0),
-      status: index + 1 === game.questions.length ? "finished" : "in-progress",
+      status: game.results.length + 1 === game.questions.length ? "finished" : "in-progress",
     };
     await this.games.save({ ...game, results: [...game.results, { question, answer, result }] });
     return result;
+  }
+
+  private questionToAnswer(game: GameSession, index: number): Question {
+    if (game.mode !== "drag") {
+      const current = game.results.length;
+      if (index !== current) throw new ConflictError(`La question en cours est la n°${current}, pas la n°${index}.`);
+    } else if (game.results.some(({ answer }) => answer.questionIndex === index)) {
+      throw new ConflictError(`Le drapeau n°${index} a déjà été placé.`);
+    }
+    const question = game.questions[index];
+    if (!question) throw new InvalidInputError(`La question n°${index} n'existe pas.`);
+    return question;
   }
 
   private async requireGame(id: GameId): Promise<GameSession> {

@@ -1,6 +1,6 @@
 # Drapeaux du monde
 
-Jeu de géographie : retrouver le pays d'un drapeau, sur une carte (mode carte) ou parmi quatre choix (mode quiz).
+Jeu de géographie : retrouver le pays d'un drapeau, sur une carte (mode carte), parmi quatre choix (mode quiz) ou en faisant glisser tous les drapeaux sur la carte (mode glisser-déposer).
 
 ## Lancement
 
