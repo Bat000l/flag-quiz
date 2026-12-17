@@ -1,0 +1,47 @@
+import { useReducer } from "react";
+import type { Answer, DistributiveOmit } from "@shared/types";
+import { createGame, submitAnswer } from "../api/games";
+import { gameReducer, INITIAL_STATE, toCreateGameRequest, type GameSettings } from "./gameState";
+
+/** Réponse saisie par le joueur. Le hook ajoute lui-même `questionIndex`. */
+export type AnswerDraft = DistributiveOmit<Answer, "questionIndex">;
+
+/** Pilote une partie : réglages, création côté serveur, envoi des réponses et passage aux questions suivantes. */
+export function useGame() {
+  const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
+
+  const run = async (task: () => Promise<void>) => {
+    if (state.phase !== "finished" && state.pending) return;
+    dispatch({ type: "request-started" });
+    try {
+      await task();
+    } catch (error) {
+      dispatch({ type: "request-failed", message: error instanceof Error ? error.message : "Erreur inconnue." });
+    }
+  };
+
+  const start = () => {
+    void run(async () => {
+      const game = await createGame(toCreateGameRequest(state.settings));
+      dispatch({ type: "game-started", game });
+    });
+  };
+
+  const answer = (draft: AnswerDraft) => {
+    if (state.phase !== "playing" || state.result !== null) return;
+    const { game, index } = state;
+    void run(async () => {
+      const result = await submitAnswer(game.id, { ...draft, questionIndex: index });
+      dispatch({ type: "answer-graded", result });
+    });
+  };
+
+  return {
+    state,
+    updateSettings: (patch: Partial<GameSettings>) => dispatch({ type: "settings-changed", patch }),
+    start,
+    answer,
+    next: () => dispatch({ type: "next-question" }),
+    backToSetup: () => dispatch({ type: "back-to-setup" }),
+  };
+}

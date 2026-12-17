@@ -1,20 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GeoJSON, MapContainer, useMap, ZoomControl } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
-import { svg, type LatLngBoundsExpression, type PathOptions } from "leaflet";
+import { Path, svg, type LatLngBoundsExpression, type PathOptions } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Coordinates, Country, CountryCode } from "../types";
+import type { Coordinates, CountryCode } from "@shared/types";
+import { isRecord } from "../utils/guards";
 
-type CountryProps = Pick<Country, "code" | "name">;
-
+/** Couleur d'un pays mis en évidence après une réponse. */
 export type CountryHighlight = "correct" | "wrong";
 
+/** Pays à colorer, indexés par code. Un pays absent garde la couleur par défaut. */
 export type Highlights = Partial<Record<CountryCode, CountryHighlight>>;
 
-interface WorldMapProps {
-  onCountryClick?: (code: CountryCode, clicked: Coordinates) => void;
+/** Propriétés de {@link WorldMap}. */
+export interface WorldMapProps {
+  /** Appelée au clic sur un pays. Sans elle, la carte n'est pas cliquable. */
+  onCountryClick?: ((code: CountryCode, clicked: Coordinates) => void) | undefined;
   highlights?: Highlights;
 }
+
+type MapData = { status: "loading" } | { status: "error" } | { status: "ready"; data: FeatureCollection };
 
 const COLORS = {
   land: "#fdfaf3",
@@ -22,7 +27,7 @@ const COLORS = {
   hover: "#fcd34d",
   correct: "#4ade80",
   wrong: "#f87171",
-};
+} as const satisfies Record<"land" | "border" | "hover" | CountryHighlight, string>;
 
 const WORLD: LatLngBoundsExpression = [
   [-58, -180],
@@ -30,6 +35,15 @@ const WORLD: LatLngBoundsExpression = [
 ];
 
 const renderer = svg({ padding: 1 });
+
+function isFeatureCollection(value: unknown): value is FeatureCollection {
+  return isRecord(value) && value.type === "FeatureCollection" && Array.isArray(value.features);
+}
+
+function countryCodeOf(feature: Feature | undefined): CountryCode | null {
+  const properties: unknown = feature?.properties;
+  return isRecord(properties) && typeof properties.code === "string" ? properties.code : null;
+}
 
 function FitWorld() {
   const map = useMap();
@@ -51,26 +65,31 @@ function FitWorld() {
   return null;
 }
 
+/** Carte du monde cliquable, dessinée à partir de `public/data/countries.geojson`. */
 export default function WorldMap({ onCountryClick, highlights = {} }: WorldMapProps) {
-  const [data, setData] = useState<FeatureCollection | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [mapData, setMapData] = useState<MapData>({ status: "loading" });
+  const clickHandler = useRef(onCountryClick);
+
+  useEffect(() => {
+    clickHandler.current = onCountryClick;
+  });
 
   useEffect(() => {
     fetch("/data/countries.geojson")
-      .then((res) => {
+      .then((res): Promise<unknown> => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then(setData)
-      .catch(() => setFailed(true));
+      .then((json) => setMapData(isFeatureCollection(json) ? { status: "ready", data: json } : { status: "error" }))
+      .catch(() => setMapData({ status: "error" }));
   }, []);
 
-  if (failed) return <p className="map-status">Impossible de charger la carte.</p>;
-  if (!data) return <p className="map-status">Chargement de la carte…</p>;
+  if (mapData.status === "error") return <p className="map-status">Impossible de charger la carte.</p>;
+  if (mapData.status === "loading") return <p className="map-status">Chargement de la carte…</p>;
 
   const styleFor = (feature?: Feature): PathOptions => {
-    const code = (feature?.properties as CountryProps).code;
-    const highlight = highlights[code];
+    const code = countryCodeOf(feature);
+    const highlight = code === null ? undefined : highlights[code];
     return {
       fillColor: highlight ? COLORS[highlight] : COLORS.land,
       fillOpacity: 1,
@@ -96,17 +115,21 @@ export default function WorldMap({ onCountryClick, highlights = {} }: WorldMapPr
       <ZoomControl position="bottomright" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
       <GeoJSON
         key={JSON.stringify(highlights)}
-        data={data}
-        filter={(feature) => (feature.properties as CountryProps).code !== "AQ"}
+        data={mapData.data}
+        filter={(feature) => {
+          const code = countryCodeOf(feature);
+          return code !== null && code !== "AQ";
+        }}
         style={styleFor}
         onEachFeature={(feature, layer) => {
-          const { code } = feature.properties as CountryProps;
+          const code = countryCodeOf(feature);
+          if (code === null || !(layer instanceof Path)) return;
           layer.on({
-            click: (e) => onCountryClick?.(code, { lat: e.latlng.lat, lng: e.latlng.lng }),
+            click: (event) => clickHandler.current?.(code, { lat: event.latlng.lat, lng: event.latlng.lng }),
             mouseover: () => {
-              if (!highlights[code]) (layer as L.Path).setStyle({ fillColor: COLORS.hover });
+              if (clickHandler.current && !highlights[code]) layer.setStyle({ fillColor: COLORS.hover });
             },
-            mouseout: () => (layer as L.Path).setStyle(styleFor(feature)),
+            mouseout: () => layer.setStyle(styleFor(feature)),
           });
         }}
       />

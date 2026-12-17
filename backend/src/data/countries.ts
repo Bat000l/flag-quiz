@@ -1,8 +1,8 @@
-import type { Continent, Country, CountryCode } from "../types";
+import type { Continent, Country, CountryCode } from "@shared/types.js";
 
-type CountryEntry = [code: string, name: string, continent: Continent, lat: number, lng: number];
+type CountryEntry = readonly [code: CountryCode, name: string, continent: Continent, lat: number, lng: number];
 
-const entries: CountryEntry[] = [
+const entries: readonly CountryEntry[] = [
   ["FR", "France", "europe", 46.6, 2.2],
   ["DE", "Allemagne", "europe", 51.2, 10.4],
   ["ES", "Espagne", "europe", 40.4, -3.7],
@@ -179,18 +179,11 @@ const entries: CountryEntry[] = [
   ["SB", "Îles Salomon", "oceania", -8.0, 159.2],
 ];
 
-export function getFlagUrl(code: string): string {
-  return `https://flagcdn.com/w320/${code.toLowerCase()}.png`;
-}
-
-export const countries: Country[] = entries.map(([code, name, continent, lat, lng]) => ({
+/** Liste des pays jouables, construite une seule fois au démarrage. */
+export const countries: readonly Country[] = entries.map(([code, name, continent, lat, lng]) => ({
   code,
   name,
   continent,
-  flagUrl: getFlagUrl(code),
+  flagUrl: `https://flagcdn.com/w320/${code.toLowerCase()}.png`,
   center: { lat, lng },
 }));
-
-export const countriesByCode: Partial<Record<CountryCode, Country>> = Object.fromEntries(
-  countries.map((country) => [country.code, country]),
-);

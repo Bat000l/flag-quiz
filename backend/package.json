@@ -1,13 +1,13 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "dist/index.js",
+  "description": "API du jeu de drapeaux : pays, parties et correction des réponses.",
+  "main": "dist/backend/src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/backend/src/index.js"
   },
   "keywords": [],
   "author": "",
@@ -15,7 +15,10 @@
   "type": "module",
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "fastify": "^5.12.10"
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "fastify": "^5.12.10",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
