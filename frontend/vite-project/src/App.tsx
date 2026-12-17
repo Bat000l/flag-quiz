@@ -20,6 +20,7 @@ export default function App() {
   const [answer, setAnswer] = useState<CountryCode | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [nameRevealed, setNameRevealed] = useState(false);
 
   const target = questions[index]!;
   const isCorrect = answer === target.code;
@@ -44,6 +45,7 @@ export default function App() {
     }
     setIndex(index + 1);
     setAnswer(null);
+    setNameRevealed(false);
   };
 
   const restart = () => {
@@ -52,36 +54,59 @@ export default function App() {
     setAnswer(null);
     setScore(0);
     setFinished(false);
+    setNameRevealed(false);
   };
 
   return (
     <div className="map-page">
       <header className="banner">
-        <div>
-          <p className="progress">
-            Question {index + 1} / {questions.length}
-          </p>
-          <p className="question">
-            Trouve sur la carte : <strong>{target.name}</strong>
-          </p>
-          <p className="feedback" aria-live="polite">
-            {answer === null && "Clique sur un pays."}
-            {answer !== null && isCorrect && "Bonne réponse !"}
-            {answer !== null &&
-              !isCorrect &&
-              `Raté${countriesByCode[answer] ? `, tu as cliqué sur : ${countriesByCode[answer].name}` : ""}.`}
-          </p>
+        <div className="banner-top">
+          <div className="status-row">
+            <p className="progress">
+              Question {index + 1} / {questions.length}
+            </p>
+            <p className="score">
+              Score <strong>{score}</strong>
+            </p>
+          </div>
+          <div className="progress-bar" aria-hidden="true">
+            <span style={{ width: `${((index + (answer !== null ? 1 : 0)) / questions.length) * 100}%` }} />
+          </div>
         </div>
 
-        <div className="banner-side">
+        <div className="flag-card">
+          <img className="flag" src={target.flagUrl} alt="Drapeau à deviner" />
+        </div>
+
+        <p className="question">Clique sur le pays de ce drapeau.</p>
+
+        <div className="name-slot">
+          {nameRevealed || answer !== null ? (
+            <p className="country-name">{target.name}</p>
+          ) : (
+            <button type="button" className="reveal" onClick={() => setNameRevealed(true)}>
+              Afficher le nom du pays
+            </button>
+          )}
+        </div>
+
+        <p
+          className={`feedback${answer === null ? "" : isCorrect ? " feedback-ok" : " feedback-ko"}`}
+          aria-live="polite"
+        >
+          {answer === null && "Clique sur un pays."}
+          {answer !== null && isCorrect && "Bonne réponse !"}
+          {answer !== null &&
+            !isCorrect &&
+            `Raté${countriesByCode[answer] ? `, tu as cliqué sur : ${countriesByCode[answer].name}` : ""}.`}
+        </p>
+
+        <div className="banner-bottom">
           {answer !== null && (
             <button type="button" className="next" onClick={nextQuestion}>
               {isLastQuestion ? "Voir le résultat" : "Suivant"}
             </button>
           )}
-          <p className="score">
-            Score : <strong>{score}</strong>
-          </p>
         </div>
       </header>
 
