@@ -6,7 +6,19 @@ import { gameReducer, INITIAL_STATE, toCreateGameRequest, type GameSettings } fr
 /** Réponse saisie par le joueur. Le hook ajoute lui-même `questionIndex`. */
 export type AnswerDraft = DistributiveOmit<Answer, "questionIndex">;
 
-/** Pilote une partie : réglages, création côté serveur, envoi des réponses et passage aux questions suivantes. */
+/**
+ * Pilote une partie : réglages, création côté serveur, envoi des réponses et passage aux questions suivantes.
+ *
+ * @returns L'état courant et les actions `updateSettings`, `start`, `answer`, `next` et `backToSetup`.
+ * @remarks Une seule requête à la fois : `start` et `answer` sont ignorés tant qu'une requête est en cours,
+ * et `answer` l'est aussi une fois la question corrigée. Les erreurs réseau ne sont pas levées :
+ * elles sont placées dans `state.error`.
+ * @example
+ * ```tsx
+ * const { state, start, answer } = useGame();
+ * answer({ mode: "quiz", selected: "FR" });
+ * ```
+ */
 export function useGame() {
   const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
 

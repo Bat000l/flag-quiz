@@ -23,9 +23,9 @@ import type {
   MapAnswer,
   QuizAnswer,
 } from "@shared/types.js";
-import { HttpError } from "../errors.js";
-import { CONTINENTS, GAME_MODES, GAME_RULES } from "../domain/rules.js";
-import { isOneOf, isRecord } from "../utils/guards.js";
+import { InvalidInputError } from "../../business/errors.js";
+import { CONTINENTS, GAME_MODES, GAME_RULES } from "../../business/domain/rules.js";
+import { isOneOf, isRecord } from "../../utils/guards.js";
 import { parseInput } from "./validate.js";
 
 const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/;
@@ -118,10 +118,16 @@ export class QuizAnswerInput implements QuizAnswer {
   selected!: CountryCode;
 }
 
-/** Valide une réponse avec la classe Input qui correspond à son mode. */
+/**
+ * Valide une réponse avec la classe Input qui correspond à son mode.
+ *
+ * @param payload - Corps brut de `POST /api/games/:id/answers`.
+ * @returns Une réponse carte ou quiz validée.
+ * @throws {@link InvalidInputError} si `mode` est absent ou inconnu, ou si la réponse est invalide pour ce mode.
+ */
 export async function parseAnswer(payload: unknown): Promise<Answer> {
   if (!isRecord(payload) || !isOneOf(GAME_MODES, payload.mode)) {
-    throw new HttpError(400, "Les données envoyées sont invalides.", [{ field: "mode", messages: [MODE_MESSAGE] }]);
+    throw new InvalidInputError("Les données envoyées sont invalides.", [{ field: "mode", messages: [MODE_MESSAGE] }]);
   }
   return payload.mode === "map" ? parseInput(MapAnswerInput, payload) : parseInput(QuizAnswerInput, payload);
 }

@@ -1,7 +1,8 @@
-import { buildApp } from "./app.js";
 import { readConfig } from "./config.js";
+import { createServices } from "./container.js";
+import { buildApp } from "./presentation/app.js";
 
-const app = await buildApp({ logger: true });
+const app = await buildApp(createServices(), { logger: true });
 
 try {
   await app.listen(readConfig());

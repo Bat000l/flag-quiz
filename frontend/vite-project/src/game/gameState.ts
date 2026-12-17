@@ -59,7 +59,16 @@ export function toCreateGameRequest({ continent, ...rest }: GameSettings): Creat
   return continent === null ? rest : { ...rest, continent };
 }
 
-/** Calcule l'état suivant. Fonction pure : aucun appel réseau, aucun effet de bord. */
+/**
+ * Calcule l'état suivant.
+ *
+ * @param state - État courant.
+ * @param action - Événement à appliquer.
+ * @returns Le nouvel état, ou `state` inchangé si l'action n'a pas de sens dans la phase courante
+ * (par exemple `next-question` avant la correction).
+ * @remarks Fonction pure : aucun appel réseau, aucun effet de bord. Une erreur survenue sur l'écran
+ * de fin ramène à l'écran d'accueil.
+ */
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case "settings-changed":

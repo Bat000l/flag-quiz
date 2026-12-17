@@ -1,17 +1,46 @@
+import type { Country, CountryCode, GameId, GameSession } from "@shared/types.js";
+
 /** Contrat d'accès aux données, commun à toutes les entités. */
 export interface Repository<T, Id extends PropertyKey> {
-  /** Liste toutes les entités. */
+  /**
+   * Liste toutes les entités.
+   *
+   * @remarks Ne modifie aucune donnée.
+   */
   findAll(): Promise<T[]>;
 
-  /** Liste les entités qui satisfont un prédicat. */
+  /**
+   * Liste les entités qui satisfont un prédicat.
+   *
+   * @param predicate - Condition à remplir.
+   * @returns Les entités retenues, éventuellement aucune.
+   * @remarks Ne modifie aucune donnée.
+   */
   findMany(predicate: (item: T) => boolean): Promise<T[]>;
 
-  /** Recherche une entité par identifiant. */
+  /**
+   * Recherche une entité par identifiant.
+   *
+   * @param id - Identifiant recherché.
+   * @returns L'entité, ou `null` si elle est absente.
+   * @remarks Ne modifie aucune donnée.
+   */
   findById(id: Id): Promise<T | null>;
 
-  /** Crée ou remplace une entité. */
+  /**
+   * Crée une entité, ou la remplace entièrement si son identifiant existe déjà.
+   *
+   * @param item - Entité à enregistrer.
+   * @returns L'entité enregistrée.
+   */
   save(item: T): Promise<T>;
 }
+
+/** Accès aux pays. */
+export type CountryRepository = Repository<Country, CountryCode>;
+
+/** Accès aux parties. */
+export type GameRepository = Repository<GameSession, GameId>;
 
 /** Implémentation en mémoire de {@link Repository}, perdue à l'arrêt du serveur. */
 export class InMemoryRepository<T, Id extends PropertyKey> implements Repository<T, Id> {

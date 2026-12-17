@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { AnswerResult, PublicGame } from "@shared/types.js";
-import type { GameService } from "../services/game.service.js";
+import type { GameService } from "../../business/game.service.js";
 import { CreateGameInput, GameParamsInput, parseAnswer } from "../validation/inputs.js";
 import { parseInput } from "../validation/validate.js";
 

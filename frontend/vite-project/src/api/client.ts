@@ -3,7 +3,17 @@ import { isApiError } from "./schemas";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "/api";
 
-/** Envoie un corps JSON en `POST` et vérifie que la réponse a la forme attendue. */
+/**
+ * Envoie un corps JSON en `POST` et vérifie que la réponse a la forme attendue.
+ *
+ * @param path - Chemin relatif à l'URL de l'API, par exemple `/games`.
+ * @param payload - Corps de la requête, sérialisé en JSON.
+ * @param isExpected - Garde de type qui vérifie la réponse à l'exécution.
+ * @returns La réponse, typée et vérifiée.
+ * @throws `Error` avec un message lisible si le serveur est injoignable, s'il renvoie une erreur
+ * (message et détails de validation inclus), ou si la réponse n'a pas la forme attendue.
+ * @remarks L'URL de l'API vient de `VITE_API_URL`, ou `/api` par défaut.
+ */
 export async function postJson<T>(path: string, payload: unknown, isExpected: Guard<T>): Promise<T> {
   let response: Response;
   try {
